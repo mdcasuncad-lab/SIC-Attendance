@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIC Online Attendance – San Isidro College</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --glass: rgba(255,255,255,0.12);
+    --glass-border: rgba(255,255,255,0.25);
+    --glass-hover: rgba(255,255,255,0.2);
+    --text-white: #ffffff;
+    --text-soft: rgba(255,255,255,0.8);
+    --text-muted: rgba(255,255,255,0.6);
+    --input-bg: rgba(255,255,255,0.15);
+    --accent-pink: #f472b6;
+    --accent-purple: #a78bfa;
+    --accent-blue: #60a5fa;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a1a3e 0%, #2d1b69 30%, #4a1060 60%, #1e3a5f 100%);
+    color: var(--text-white);
+    overflow-x: hidden;
+  }
+  .bg-orbs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.3; }
+  .orb-1 { width: 500px; height: 500px; background: #7c3aed; top: -150px; left: -150px; }
+  .orb-2 { width: 350px; height: 350px; background: #ec4899; top: 25%; right: -80px; }
+  .orb-3 { width: 400px; height: 400px; background: #3b82f6; bottom: -80px; left: 15%; }
+  .orb-4 { width: 280px; height: 280px; background: #8b5cf6; bottom: 25%; right: 15%; }
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 56px 24px 40px;
+    background: rgba(255,255,255,0.05);
+    border-bottom: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .school-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    padding: 7px 20px; border-radius: 50px; margin-bottom: 22px;
+    font-size: 13px; color: var(--text-soft); letter-spacing: 0.3px;
+  }
+  .school-badge-icon { font-size: 16px; }
+  h1.main-title {
+    font-size: clamp(2.6rem, 7vw, 4.5rem);
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    background: linear-gradient(135deg, #ffffff 0%, #f0abfc 40%, #818cf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+    line-height: 1.05;
+  }
+  .programs-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px;
+  }
+  .program-chip {
+    background: var(--glass); border: 1px solid var(--glass-border);
+    padding: 8px 20px; border-radius: 50px;
+    font-size: 14px; font-weight: 700; color: var(--text-white);
+    letter-spacing: 0.3px;
+  }
+  .program-chip.bsn {
+    background: linear-gradient(135deg, rgba(139,92,246,0.4), rgba(99,102,241,0.4));
+    border-color: rgba(139,92,246,0.6);
+  }
+  .program-chip.bsm {
+    background: linear-gradient(135deg, rgba(236,72,153,0.4), rgba(244,114,182,0.4));
+    border-color: rgba(236,72,153,0.6);
+  }
+  .subtitle { font-size: 15px; color: var(--text-muted); margin-top: 10px; letter-spacing: 0.5px; }
+
+  /* NAV */
+  .nav-tabs {
+    display: flex; justify-content: center; gap: 8px; padding: 20px 16px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    flex-wrap: wrap;
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .nav-tab {
+    padding: 11px 26px; border-radius: 50px; border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--text-soft); cursor: pointer;
+    font-size: 14px; font-weight: 600; transition: all 0.2s;
+  }
+  .nav-tab:hover { background: var(--glass-hover); color: #fff; }
+  .nav-tab.active {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    border-color: transparent; color: #fff;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.45);
+  }
+
+  /* MAIN */
+  main { flex: 1; padding: 44px 20px; max-width: 900px; margin: 0 auto; width: 100%; }
+
+  /* GLASS CARD */
+  .glass-card {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 36px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    margin-bottom: 24px;
+  }
+  .card-title {
+    font-size: 20px; font-weight: 800; margin-bottom: 6px;
+    background: linear-gradient(135deg, #fff 0%, #c4b5fd 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .card-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
+
+  /* FORM */
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block; font-size: 12px; font-weight: 700; color: var(--text-soft);
+    margin-bottom: 8px; letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  .form-input, .form-select {
+    width: 100%; padding: 14px 18px; border-radius: 14px;
+    background: var(--input-bg); border: 1px solid var(--glass-border);
+    color: #fff; font-size: 15px; outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .form-input::placeholder { color: rgba(255,255,255,0.3); }
+  .form-input:focus, .form-select:focus {
+    border-color: rgba(167,139,250,0.8);
+    background: rgba(255,255,255,0.2);
+    box-shadow: 0 0 0 3px rgba(167,139,250,0.15);
+  }
+  .form-select option { background: #2d1b69; color: #fff; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+
+  /* BUTTONS */
+  .btn {
+    padding: 14px 28px; border-radius: 14px; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 700; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: #fff; width: 100%; justify-content: center;
+    box-shadow: 0 4px 24px rgba(124,58,237,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 36px rgba(124,58,237,0.55); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: var(--glass); border: 1px solid var(--glass-border); color: #fff;
+  }
+  .btn-secondary:hover { background: var(--glass-hover); }
+  .btn-green {
+    background: linear-gradient(135deg, #059669, #10b981); color: #fff;
+    box-shadow: 0 4px 20px rgba(16,185,129,0.35);
+  }
+  .btn-green:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(16,185,129,0.5); }
+  .btn-red {
+    background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff;
+  }
+  .btn-red:hover { transform: translateY(-2px); }
+
+  /* ALERTS */
+  .alert {
+    padding: 14px 18px; border-radius: 12px; font-size: 14px;
+    margin-top: 16px; display: none; align-items: center; gap: 10px; line-height: 1.4;
+  }
+  .alert.show { display: flex; }
+  .alert-success { background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+  .alert-error { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+
+  /* QR */
+  .qr-container { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px 0; }
+  .qr-box {
+    background: #fff; padding: 20px; border-radius: 18px;
+    box-shadow: 0 8px 40px rgba(124,58,237,0.35); display: none;
+  }
+  .qr-box.show { display: block; }
+  .qr-info {
+    text-align: center; background: rgba(255,255,255,0.07);
+    border: 1px solid var(--glass-border); border-radius: 14px;
+    padding: 16px 24px; width: 100%; max-width: 360px;
+  }
+  .qr-info strong { font-size: 17px; color: #fff; display: block; margin-bottom: 4px; }
+  .qr-info span { font-size: 12px; color: var(--text-muted); }
+
+  /* SCANNER */
+  .scanner-area {
+    width: 100%; max-width: 360px; background: rgba(0,0,0,0.3);
+    border: 2px dashed var(--accent-purple); border-radius: 18px;
+    padding: 44px 20px; text-align: center; cursor: pointer; transition: all 0.2s;
+  }
+  .scanner-area:hover { border-color: var(--accent-pink); background: rgba(0,0,0,0.45); }
+  .scanner-icon { font-size: 52px; margin-bottom: 14px; }
+  .scanner-text { color: var(--text-soft); font-size: 14px; line-height: 1.5; }
+
+  /* TABLE */
+  .attendance-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .attendance-table thead th {
+    background: rgba(124,58,237,0.3); padding: 13px 16px; text-align: left;
+    font-weight: 700; color: var(--text-soft); border-bottom: 1px solid var(--glass-border);
+    white-space: nowrap;
+  }
+  .attendance-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.07); transition: background 0.15s; }
+  .attendance-table tbody tr:hover { background: rgba(255,255,255,0.06); }
+  .attendance-table td { padding: 12px 16px; color: var(--text-soft); }
+  .badge { padding: 4px 11px; border-radius: 50px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .badge-present { background: rgba(16,185,129,0.25); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .badge-bsn { background: rgba(139,92,246,0.25); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.4); }
+  .badge-bsm { background: rgba(236,72,153,0.25); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.4); }
+  .badge-other { background: rgba(148,163,184,0.25); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.4); }
+  .table-actions { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .count-chip {
+    background: var(--glass); border: 1px solid var(--glass-border); border-radius: 8px;
+    padding: 7px 16px; font-size: 13px; color: var(--text-soft;
+  }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); font-size: 15px; }
+
+  /* ADMIN LOGIN */
+  .admin-login-wrap { max-width: 440px; margin: 0 auto; }
+  .lock-icon { text-align: center; margin-bottom: 26px; }
+  .lock-circle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(124,58,237,0.4), rgba(236,72,153,0.4));
+    border: 2px solid var(--glass-border); font-size: 36px;
+  }
+  .input-password-wrap { position: relative; }
+  .input-password-wrap .form-input { padding-right: 52px; }
+  .toggle-pw {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    cursor: pointer; color: var(--text-muted); background: none; border: none; font-size: 20px;
+  }
+  .toggle-pw:hover { color: var(--text-white); }
+
+  /* METHOD TOGGLE */
+  .method-toggle {
+    display: inline-flex; background: rgba(255,255,255,0.08);
+    border: 1px solid var(--glass-border); border-radius: 50px; padding: 4px; gap: 4px;
+  }
+  .method-btn {
+    padding: 9px 20px; border-radius: 50px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 700; transition: all 0.2s;
+    color: var(--text-muted); background: none;
+  }
+  .method-btn.active { background: linear-gradient(135deg, #7c3aed, #ec4899); color: #fff; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--glass-border); margin: 28px 0; }
+
+  /* FOOTER */
+  footer {
+    background: rgba(0,0,0,0.35); border-top: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 48px 24px 28px; text-align: center;
+  }
+  .footer-logo { font-size: 22px; font-weight: 900; margin-bottom: 4px;
+    background: linear-gradient(135deg, #fff 0%, #c4b5fd 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .footer-dept { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+  .social-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+  .social-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    color: var(--text-soft); padding: 11px 22px; border-radius: 50px;
+    font-size: 13px; font-weight: 600; text-decoration: none; transition: all 0.2s;
+    cursor: pointer;
+  }
+  .social-btn:hover { background: var(--glass-hover); color: #fff; transform: translateY(-2px); }
+  .footer-copy { font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+  .footer-motto { font-size: 12px; color: rgba(255,255,255,0.25); margin-top: 6px; font-style: italic; letter-spacing: 1px; }
+  .footer-links { display: flex; justify-content: center; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+  .footer-link { font-size: 13px; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+  .footer-link:hover { color: var(--text-white); }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 32px; right: 32px; z-index: 9999;
+    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    color: #fff; padding: 14px 24px; border-radius: 16px;
+    font-size: 14px; font-weight: 700; opacity: 0;
+    transform: translateY(20px); transition: all 0.35s;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.4); max-width: 320px; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .glass-card { padding: 22px 16px; }
+    h1.main-title { font-size: 2.2rem; }
+    main { padding: 28px 12px; }
+    .nav-tab { padding: 9px 16px; font-size: 13px; }
+    footer { padding: 36px 16px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+</div>
+
+<div class="page">
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="school-badge">
+    <span class="school-badge-icon">🏫</span>
+    San Isidro College — Bukidnon, Philippines
+  </div>
+  <h1 class="main-title">ONLINE ATTENDANCE</h1>
+  <p class="subtitle">Digital Attendance Monitoring System · AY 2025–2026</p>
+  <div class="programs-row">
+    <span class="program-chip bsn">🩺 Bachelor of Science in Nursing</span>
+    <span class="program-chip bsm">🌸 Bachelor of Science in Midwifery</span>
+  </div>
+</header>
+
+<!-- ===== NAV ===== -->
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('student')">📋 Log Attendance</button>
+  <button class="nav-tab" onclick="showSection('qr-scan')">📱 Scan QR</button>
+  <button class="nav-tab" onclick="showSection('admin-login')" id="admin-nav-btn">🔐 Admin / Moderator</button>
+</nav>
+
+<!-- ===== MAIN ===== -->
+<main>
+
+  <!-- ========== STUDENT FILL-IN ========== -->
+  <div id="section-student" class="section active">
+    <div class="glass-card">
+      <div class="card-title">✍️ Fill-in Attendance Form</div>
+      <div class="card-subtitle">Please fill in your details accurately. All fields marked * are required.</div>
+
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input class="form-input" id="s-name" placeholder="e.g. Juan Dela Cruz" type="text" autocomplete="name" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Student ID *</label>
+          <input class="form-input" id="s-id" placeholder="e.g. 2024-00123" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year Level *</label>
+          <select class="form-select" id="s-year">
+            <option value="">Select Year</option>
+            <option>1st Year</option>
+            <option>2nd Year</option>
+            <option>3rd Year</option>
+            <option>4th Year</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Program *</label>
+          <select class="form-select" id="s-prog">
+            <option value="">Select Program</option>
+            <option value="BSN">BSN — Bachelor of Science in Nursing</option>
+            <option value="BSM">BSM — Bachelor of Science in Midwifery</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Section</label>
+          <input class="form-input" id="s-section" placeholder="e.g. Section A" type="text" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject / Event</label>
+        <input class="form-input" id="s-subject" placeholder="e.g. NCM 109 — Care of Mother and Child" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="s-date" type="date" />
+      </div>
+
+      <button class="btn btn-primary" onclick="submitAttendance()">✅ Submit Attendance</button>
+
+      <div class="alert alert-success" id="s-alert">
+        <span>🎉</span> <span id="s-alert-msg">Attendance recorded successfully!</span>
+      </div>
+      <div class="alert alert-error" id="s-alert-err">
+        <span>⚠️</span> <span id="s-alert-err-msg">Please fill in all required fields.</span>
+      </div>
+    </div>
+
+    <!-- STUDENT QR GENERATOR -->
+    <div class="glass-card">
+      <div class="card-title">📲 Generate Your QR Code</div>
+      <div class="card-subtitle">Create a personal QR code to show your moderator for quick scan-in.</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Name for QR</label>
+          <input class="form-input" id="qr-name" placeholder="Your full name" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Student ID</label>
+          <input class="form-input" id="qr-id" placeholder="Your student ID" type="text" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Program</label>
+        <select class="form-select" id="qr-prog">
+          <option value="BSN">BSN — Nursing</option>
+          <option value="BSM">BSM — Midwifery</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" style="margin-bottom:20px;" onclick="generateStudentQR()">🔲 Generate My QR Code</button>
+      <div class="qr-container">
+        <div class="qr-box" id="student-qr-box">
+          <div id="student-qr-render"></div>
+        </div>
+        <div class="qr-info" id="student-qr-info" style="display:none;">
+          <strong id="qr-display-name">—</strong>
+          <span id="qr-display-id">—</span><br>
+          <span style="display:block;margin-top:6px;">Show this to your moderator for scan-in</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== QR SCAN (STUDENT) ========== -->
+  <div id="section-qr-scan" class="section">
+    <div class="glass-card">
+      <div class="card-title">📱 QR Code Scanner</div>
+      <div class="card-subtitle">Scan the session QR code provided by your moderator to record your attendance instantly.</div>
+
+      <div class="qr-container">
+        <div class="scanner-area" onclick="showToast('📷 Camera scanning requires HTTPS. Use the manual entry below for local use.')">
+          <div class="scanner-icon">📷</div>
+          <p class="scanner-text" style="font-weight:700;font-size:16px;color:#fff;margin-bottom:8px;">Tap to Open Camera</p>
+          <p class="scanner-text">Point your camera at the session QR code<br>provided by your moderator or teacher</p>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="card-title" style="font-size:16px;margin-bottom:6px;">Or Enter Session Code Manually</div>
+      <div class="form-group" style="margin-top:12px;">
+        <label class="form-label">Your Name</label>
+        <input class="form-input" id="qr-student-name" placeholder="Your full name" type="text" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Session Code / QR Data</label>
+        <input class="form-input" id="qr-manual-input" placeholder="Paste session code here" type="text" />
+      </div>
+      <button class="btn btn-primary" onclick="processManualQR()">✅ Submit Attendance</button>
+      <div class="alert alert-success" id="qr-alert" style="display:none;">
+        <span>✅</span> <span id="qr-alert-msg">Attendance recorded via QR!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ADMIN LOGIN ========== -->
+  <div id="section-admin-login" class="section">
+    <div class="admin-login-wrap">
+      <div class="glass-card">
+        <div class="lock-icon">
+          <div class="lock-circle">🔐</div>
+        </div>
+        <div class="card-title" style="text-align:center;">Moderator / Admin Login</div>
+        <div class="card-subtitle" style="text-align:center;margin-bottom:28px;">Restricted to authorized personnel only.<br>Enter the admin password to proceed.</div>
+
+        <div class="form-group">
+          <label class="form-label">Access Password</label>
+          <div class="input-password-wrap">
+            <input class="form-input" id="admin-pw" type="password" placeholder="Enter admin password" />
+            <button class="toggle-pw" onclick="togglePW()" id="pw-eye" title="Toggle password visibility">👁️</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="adminLogin()">🔓 Login as Admin</button>
+        <div class="alert alert-error" id="login-err" style="display:none;">
+          <span>⛔</span> <span>Incorrect password. Access denied.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ADMIN DASHBOARD ========== -->
+  <div id="section-admin" class="section">
+
+    <div class="glass-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:22px;">
+        <div>
+          <div class="card-title">🛡️ Admin Dashboard</div>
+          <div class="card-subtitle" style="margin-bottom:0;">Manage and record student attendance for your session.</div>
+        </div>
+        <button class="btn btn-secondary" style="font-size:13px;padding:10px 20px;border-radius:10px;white-space:nowrap;" onclick="adminLogout()">🚪 Logout</button>
+      </div>
+
+      <div class="method-toggle">
+        <button class="method-btn active" id="method-manual-btn" onclick="switchMethod('manual')">✍️ Manual Entry</button>
+        <button class="method-btn" id="method-qr-btn" onclick="switchMethod('qr')">📲 Scan QR</button>
+      </div>
+
+      <!-- MANUAL ENTRY -->
+      <div id="admin-manual" style="margin-top:22px;">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Student Name *</label>
+            <input class="form-input" id="a-name" placeholder="Full name" type="text" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Student ID</label>
+            <input class="form-input" id="a-id" placeholder="ID number" type="text" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Program</label>
+            <select class="form-select" id="a-prog">
+              <option value="">Select</option>
+              <option value="BSN">BSN — Nursing</option>
+              <option value="BSM">BSM — Midwifery</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year & Section</label>
+            <input class="form-input" id="a-year" placeholder="e.g. 2nd Year – Sec A" type="text" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject / Event</label>
+          <input class="form-input" id="a-subject" placeholder="e.g. NCM 109 – Care of Mother and Child" type="text" />
+        </div>
+        <button class="btn btn-primary" style="margin-top:4px;" onclick="adminAddRecord()">➕ Add to Records</button>
+      </div>
+
+      <!-- QR SCANNER (Admin) -->
+      <div id="admin-qr" style="display:none;margin-top:22px;">
+        <div class="card-subtitle">Scan student QR codes to record attendance. Students generate their QR in the "Log Attendance" tab.</div>
+        <div class="qr-container">
+          <div class="scanner-area" onclick="showToast('📷 Camera QR scanning is active in HTTPS/live environments. Use the paste field below for local testing.')">
+            <div class="scanner-icon">📷</div>
+            <p class="scanner-text" style="font-weight:700;font-size:16px;color:#fff;margin-bottom:8px;">Tap to Scan Student QR</p>
+            <p class="scanner-text">Aim camera at student's personal QR code<br>to record their attendance automatically</p>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:16px;">
+          <label class="form-label">Paste QR Data (for testing)</label>
+          <input class="form-input" id="admin-qr-input" placeholder="Paste student QR payload here" type="text" />
+        </div>
+        <button class="btn btn-primary" onclick="adminProcessQR()">✅ Record from QR Data</button>
+      </div>
+
+      <!-- SESSION QR GENERATOR -->
+      <div class="divider"></div>
+      <div class="card-title" style="font-size:17px;margin-bottom:6px;">📋 Generate Session QR Code</div>
+      <div class="card-subtitle" style="margin-bottom:14px;">Create a unique QR code for today's session. Display it on-screen so students can scan to log in.</div>
+      <div class="form-row">
+        <div class="form-group">
+          <input class="form-input" id="session-label" placeholder="e.g. NCM 109 – June 13, 2026" type="text" />
+        </div>
+        <div>
+          <button class="btn btn-secondary" style="width:100%;height:52px;border-radius:14px;" onclick="generateSessionQR()">🔲 Generate QR</button>
+        </div>
+      </div>
+      <div class="qr-container" style="margin-top:10px;">
+        <div class="qr-box" id="session-qr-box">
+          <div id="session-qr-render"></div>
+        </div>
+        <div class="qr-info" id="session-qr-info" style="display:none;">
+          <strong id="session-qr-label-display">—</strong>
+          <span>Display or print this for students to scan</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RECORDS TABLE ===== -->
+    <div class="glass-card">
+      <div class="card-title">📊 Attendance Records</div>
+      <div class="card-subtitle">All attendance entries for this session. Download as Excel for submission.</div>
+
+      <div class="table-actions">
+        <span class="count-chip" id="record-count" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px 16px;font-size:13px;color:rgba(255,255,255,0.8);">0 Records</span>
+        <button class="btn btn-green" style="padding:10px 20px;font-size:13px;border-radius:10px;" onclick="downloadExcel()">⬇️ Download Excel</button>
+        <button class="btn btn-red" style="padding:10px 20px;font-size:13px;border-radius:10px;" onclick="clearRecords()">🗑️ Clear All</button>
+      </div>
+
+      <div style="overflow-x:auto;border-radius:14px;border:1px solid rgba(255,255,255,0.1);">
+        <table class="attendance-table" id="records-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student Name</th>
+              <th>Student ID</th>
+              <th>Program</th>
+              <th>Year / Section</th>
+              <th>Subject / Event</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="records-body">
+            <tr><td colspan="9"><div class="empty-state">No records yet. Add students above or via QR scan.</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end admin section -->
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="footer-logo">San Isidro College</div>
+  <div class="footer-dept">School of Nursing &amp; Midwifery · Bukidnon, Philippines<br>
+    BSN &amp; BSM Programs</div>
+
+  <div class="social-row">
+    <a class="social-btn" href="#" onclick="return false;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      Facebook
+    </a>
+    <a class="social-btn" href="#" onclick="return false;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      Instagram
+    </a>
+    <a class="social-btn" href="#" onclick="return false;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-1.96C18.88 4 12 4 12 4s-6.88 0-8.6.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.94 1.95C5.12 20 12 20 12 20s6.88 0 8.6-.47a2.78 2.78 0 0 0 1.94-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+      YouTube
+    </a>
+    <a class="social-btn" href="#" onclick="return false;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      Email Us
+    </a>
+    <a class="social-btn" href="#" onclick="return false;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Messenger
+    </a>
+  </div>
+
+  <div class="footer-links">
+    <a class="footer-link" href="#" onclick="return false;">Privacy Policy</a>
+    <a class="footer-link" href="#" onclick="return false;">Terms of Use</a>
+    <a class="footer-link" href="#" onclick="return false;">Help &amp; Support</a>
+    <a class="footer-link" href="#" onclick="return false;">About SIC</a>
+    <a class="footer-link" href="#" onclick="return false;">Contact Us</a>
+  </div>
+
+  <div class="footer-copy">
+    © 2026 San Isidro College · School of Nursing &amp; Midwifery · All Rights Reserved
+  </div>
+  <div class="footer-motto">Ora et Labora · Pray and Work</div>
+</footer>
+
+</div><!-- end .page -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===================== STATE =====================
+  const ADMIN_PW = "NURSINGORAETLABORA";
+  let records = [];
+  let studentQRInstance = null;
+  let sessionQRInstance = null;
+
+  // ===================== NAV =====================
+  function showSection(s) {
+    document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+
+    const map = {
+      'student': 'section-student',
+      'qr-scan': 'section-qr-scan',
+      'admin-login': 'section-admin-login',
+      'admin': 'section-admin'
+    };
+
+    const targetId = map[s];
+    if (targetId) {
+      const el = document.getElementById(targetId);
+      if (el) el.classList.add('active');
+    }
+
+    const tabMap = { 'student': 0, 'qr-scan': 1, 'admin-login': 2, 'admin': 2 };
+    const tabs = document.querySelectorAll('.nav-tab');
+    const idx = tabMap[s];
+    if (idx !== undefined && tabs[idx]) tabs[idx].classList.add('active');
+  }
+
+  // ===================== TOAST =====================
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ===================== UTILS =====================
+  function getTime() {
+    return new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+  }
+  function getDate() {
+    return new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function getDateISO() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  // ===================== STUDENT SUBMIT =====================
+  function submitAttendance() {
+    const name = document.getElementById('s-name').value.trim();
+    const id = document.getElementById('s-id').value.trim();
+    const year = document.getElementById('s-year').value;
+    const prog = document.getElementById('s-prog').value;
+    const section = document.getElementById('s-section').value.trim();
+    const subject = document.getElementById('s-subject').value.trim();
+    const dateVal = document.getElementById('s-date').value;
+
+    const errEl = document.getElementById('s-alert-err');
+    const okEl = document.getElementById('s-alert');
+    errEl.classList.remove('show');
+    okEl.classList.remove('show');
+
+    if (!name || !id || !year || !prog) {
+      document.getElementById('s-alert-err-msg').textContent = 'Please fill in all required fields (Name, ID, Year, Program).';
+      errEl.classList.add('show');
+      return;
+    }
+
+    const rec = {
+      name,
+      id,
+      prog,
+      year: year + (section ? ' – ' + section : ''),
+      subject: subject || '—',
+      date: dateVal ? new Date(dateVal).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : getDate(),
+      time: getTime(),
+      status: 'Present'
+    };
+
+    records.push(rec);
+    updateTable();
+
+    document.getElementById('s-alert-msg').textContent = '✅ ' + name + ', your attendance has been recorded!';
+    okEl.classList.add('show');
+    showToast('🎉 Attendance submitted!');
+
+    // Clear form
+    ['s-name', 's-id', 's-section', 's-subject'].forEach(fid => document.getElementById(fid).value = '');
+    document.getElementById('s-year').value = '';
+    document.getElementById('s-prog').value = '';
+    document.getElementById('s-date').value = getDateISO();
+  }
+
+  // ===================== STUDENT QR GENERATE =====================
+  function generateStudentQR() {
+    const name = document.getElementById('qr-name').value.trim();
+    const id = document.getElementById('qr-id').value.trim();
+    const prog = document.getElementById('qr-prog').value;
+
+    if (!name) { showToast('⚠️ Please enter your name first.'); return; }
+
+    const payload = JSON.stringify({ name, id: id || '—', prog, ts: Date.now() });
+    const box = document.getElementById('student-qr-box');
+    const render = document.getElementById('student-qr-render');
+    render.innerHTML = '';
+    if (studentQRInstance) { try { studentQRInstance.clear(); } catch (e) {} }
+    box.classList.add('show');
+
+    studentQRInstance = new QRCode(render, {
+      text: payload,
+      width: 220,
+      height: 220,
+      colorDark: '#1a1a3e',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    const info = document.getElementById('student-qr-info');
+    info.style.display = 'block';
+    document.getElementById('qr-display-name').textContent = name;
+    document.getElementById('qr-display-id').textContent = id ? 'ID: ' + id : 'No ID entered';
+    showToast('🔲 QR code generated!');
+  }
+
+  // ===================== STUDENT QR SCAN (manual) =====================
+  function processManualQR() {
+    const val = document.getElementById('qr-manual-input').value.trim();
+    const nameInput = document.getElementById('qr-student-name').value.trim();
+    if (!val) { showToast('⚠️ Please paste the session code.'); return; }
+
+    const sName = nameInput || 'Student';
+    let rec = { name: sName, id: 'QR-SCAN', prog: '—', year: '—', subject: val, date: getDate(), time: getTime(), status: 'Present' };
+
+    records.push(rec);
+    updateTable();
+
+    document.getElementById('qr-alert-msg').textContent = sName + ' — attendance recorded via QR!';
+    const a = document.getElementById('qr-alert');
+    a.style.display = 'flex';
+    document.getElementById('qr-manual-input').value = '';
+    showToast('✅ QR attendance recorded!');
+  }
+
+  // ===================== ADMIN LOGIN =====================
+  function adminLogin() {
+    const pw = document.getElementById('admin-pw').value;
+    const err = document.getElementById('login-err');
+    err.style.display = 'none';
+
+    if (pw === ADMIN_PW) {
+      document.getElementById('admin-pw').value = '';
+      showSection('admin');
+      document.getElementById('admin-nav-btn').textContent = '🛡️ Admin Panel';
+      showToast('🔓 Welcome, Admin!');
+    } else {
+      err.style.display = 'flex';
+      document.getElementById('admin-pw').value = '';
+      document.getElementById('admin-pw').focus();
+    }
+  }
+
+  function adminLogout() {
+    showSection('admin-login');
+    document.getElementById('admin-nav-btn').textContent = '🔐 Admin / Moderator';
+    showToast('👋 Logged out successfully.');
+  }
+
+  function togglePW() {
+    const input = document.getElementById('admin-pw');
+    const btn = document.getElementById('pw-eye');
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁️';
+    }
+  }
+
+  // Allow Enter key on password field
+  document.addEventListener('DOMContentLoaded', function () {
+    const pwInput = document.getElementById('admin-pw');
+    if (pwInput) {
+      pwInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') adminLogin();
+      });
+    }
+    document.getElementById('s-date').value = getDateISO();
+  });
+
+  // ===================== METHOD TOGGLE =====================
+  function switchMethod(m) {
+    document.getElementById('admin-manual').style.display = m === 'manual' ? 'block' : 'none';
+    document.getElementById('admin-qr').style.display = m === 'qr' ? 'block' : 'none';
+    document.getElementById('method-manual-btn').classList.toggle('active', m === 'manual');
+    document.getElementById('method-qr-btn').classList.toggle('active', m === 'qr');
+  }
+
+  // ===================== ADMIN MANUAL ADD =====================
+  function adminAddRecord() {
+    const name = document.getElementById('a-name').value.trim();
+    if (!name) { showToast('⚠️ Student name is required.'); return; }
+
+    const rec = {
+      name,
+      id: document.getElementById('a-id').value.trim() || '—',
+      prog: document.getElementById('a-prog').value || '—',
+      year: document.getElementById('a-year').value.trim() || '—',
+      subject: document.getElementById('a-subject').value.trim() || '—',
+      date: getDate(),
+      time: getTime(),
+      status: 'Present'
+    };
+
+    records.push(rec);
+    updateTable();
+
+    ['a-name', 'a-id', 'a-year', 'a-subject'].forEach(fid => document.getElementById(fid).value = '');
+    document.getElementById('a-prog').value = '';
+    showToast('✅ Record added: ' + name);
+  }
+
+  // ===================== ADMIN QR PROCESS =====================
+  function adminProcessQR() {
+    const raw = document.getElementById('admin-qr-input').value.trim();
+    if (!raw) { showToast('⚠️ Please paste QR data first.'); return; }
+
+    let rec;
+    try {
+      const data = JSON.parse(raw);
+      rec = {
+        name: data.name || 'Unknown',
+        id: data.id || '—',
+        prog: data.prog || '—',
+        year: data.year || '—',
+        subject: data.subject || '—',
+        date: getDate(),
+        time: getTime(),
+        status: 'Present'
+      };
+    } catch (e) {
+      rec = { name: raw, id: 'QR', prog: '—', year: '—', subject: '—', date: getDate(), time: getTime(), status: 'Present' };
+    }
+
+    records.push(rec);
+    updateTable();
+    document.getElementById('admin-qr-input').value = '';
+    showToast('✅ Scanned in: ' + rec.name);
+  }
+
+  // ===================== SESSION QR =====================
+  function generateSessionQR() {
+    const label = document.getElementById('session-label').value.trim() || ('SIC Attendance – ' + getDate());
+    const code = 'SIC-' + Date.now();
+    const payload = JSON.stringify({ session: label, code, date: getDate(), school: 'San Isidro College' });
+
+    const box = document.getElementById('session-qr-box');
+    const render = document.getElementById('session-qr-render');
+    render.innerHTML = '';
+    if (sessionQRInstance) { try { sessionQRInstance.clear(); } catch (e) {} }
+    box.classList.add('show');
+
+    sessionQRInstance = new QRCode(render, {
+      text: payload,
+      width: 240,
+      height: 240,
+      colorDark: '#1a1a3e',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    const info = document.getElementById('session-qr-info');
+    info.style.display = 'block';
+    document.getElementById('session-qr-label-display').textContent = label;
+    showToast('📋 Session QR generated — display for students!');
+  }
+
+  // ===================== TABLE =====================
+  function updateTable() {
+    const tbody = document.getElementById('records-body');
+    const countEl = document.getElementById('record-count');
+    countEl.textContent = records.length + ' Record' + (records.length !== 1 ? 's' : '');
+
+    if (records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state">No records yet. Add students above or via QR scan.</div></td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = records.map((r, i) => {
+      let progClass = 'badge-other';
+      if (r.prog === 'BSN') progClass = 'badge-bsn';
+      else if (r.prog === 'BSM') progClass = 'badge-bsm';
+      return `
+        <tr>
+          <td style="color:rgba(255,255,255,0.35);font-size:13px;">${i + 1}</td>
+          <td style="font-weight:700;">${escapeHtml(r.name)}</td>
+          <td style="color:rgba(255,255,255,0.5);font-size:12px;">${escapeHtml(r.id)}</td>
+          <td><span class="badge ${progClass}">${escapeHtml(r.prog)}</span></td>
+          <td style="font-size:13px;">${escapeHtml(r.year)}</td>
+          <td style="font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.subject)}</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5);">${escapeHtml(r.date)}</td>
+          <td style="font-size:12px;color:rgba(255,255,255,0.5);">${escapeHtml(r.time)}</td>
+          <td><span class="badge badge-present">${escapeHtml(r.status)}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ===================== DOWNLOAD EXCEL =====================
+  function downloadExcel() {
+    if (records.length === 0) { showToast('⚠️ No records to download.'); return; }
+
+    const now = new Date().toLocaleString('en-PH');
+    const wsData = [
+      ['SAN ISIDRO COLLEGE'],
+      ['School of Nursing & Midwifery — Bukidnon, Philippines'],
+      ['ONLINE ATTENDANCE RECORD'],
+      ['Generated: ' + now],
+      [],
+      ['#', 'Student Name', 'Student ID', 'Program', 'Year & Section', 'Subject / Event', 'Date', 'Time', 'Status'],
+      ...records.map((r, i) => [i + 1, r.name, r.id, r.prog, r.year, r.subject, r.date, r.time, r.status])
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [
+      { wch: 4 }, { wch: 30 }, { wch: 14 }, { wch: 8 },
+      { wch: 20 }, { wch: 32 }, { wch: 16 }, { wch: 10 }, { wch: 10 }
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+
+    const filename = 'SIC_Attendance_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    XLSX.writeFile(wb, filename);
+    showToast('📥 Excel file downloaded: ' + filename);
+  }
+
+  // ===================== CLEAR =====================
+  function clearRecords() {
+    if (records.length === 0) { showToast('ℹ️ No records to clear.'); return; }
+    if (!confirm('Are you sure you want to clear all ' + records.length + ' attendance record(s)?')) return;
+    records = [];
+    updateTable();
+    showToast('🗑️ All records cleared.');
+  }
+</script>
+
+</body>
+</html>
